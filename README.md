@@ -1,42 +1,58 @@
----
-title: Arthik Concierge
-emoji:
-colorFrom: blue
-colorTo: gray
-sdk: docker
-pinned: false
----
-
 # arthik
 
-ai concierge backend for hotel search, ranking and payments.
+[![CI](https://github.com/sreecharan-desu/arthik/actions/workflows/ci.yml/badge.svg)](https://github.com/sreecharan-desu/arthik/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-## features
+I built this FastAPI + LangGraph concierge backend for hotel search, ranking, bookings, and PayU payments.
 
-- concierge agent: stateful langgraph agent that reasons over search and booking actions (`routers/agent.py`)
-- hotel search with weighted ranking on price, rating and local facilities
-- bookings and payu payments with hash verification and webhook handling
-- google sign-in, users and pdf invoices
-- api reference: [API.md](API.md)
+**Live:** https://arthik-omega.vercel.app
 
-## stack
-
-fastapi · python 3.12 · langchain / langgraph · postgres (neon) + alembic · redis · docker · vercel / hugging face spaces
-
-## run locally
+## Run locally
 
 ```bash
 uv sync                      # or: pip install -r requirements.txt
 cp .env.example .env         # fill in the values
 make migrate                 # alembic upgrade head
 make start                   # uvicorn on :8000
-make test                    # pytest tests/
 ```
 
-## env
+`.env.example` lists the required keys (`DATABASE_URL`, PayU, Google OAuth, Redis, etc.).
 
-copy `.env.example` to `.env`. it lists `DATABASE_URL`, `SECRET_KEY`, the payu keys and urls, the google oauth client, `BASETEN_API_KEY`, `INTERNAL_API_KEY` and `REDIS_URL`.
+API reference: [API.md](API.md).
 
----
+Hugging Face Space card YAML lives in [README.hf.md](README.hf.md) (not in this file), so GitHub stays readable.
 
-built by [sreecharan desu](https://www.sreecharandesu.in) · [more projects](https://www.sreecharandesu.in/work)
+## Architecture
+
+```mermaid
+flowchart LR
+  Client[Web / mobile client] --> API[FastAPI routers]
+  API --> Auth[auth]
+  API --> Hotels[hotels]
+  API --> Booking[booking]
+  API --> Payment[payment]
+  API --> Agent[LangGraph agent]
+  Agent --> DB[(Postgres)]
+  Hotels --> DB
+  Booking --> DB
+  Payment --> DB
+  Payment --> PayU[PayU]
+  Hotels --> Redis[(Redis cache)]
+```
+
+Client hits FastAPI. Routers handle auth, search, bookings, and PayU callbacks. The LangGraph agent on `/agent/chat` calls the same booking/search paths over the internal API key. Postgres holds users, services, and bookings; Redis caches search; PayU handles payment hash + webhooks.
+
+## Stack
+
+Python 3.12 · FastAPI · LangGraph / LangChain · Postgres (Neon) + Alembic · Redis · PayU · Docker · Vercel
+
+## Tests
+
+```bash
+make test
+# or: pytest tests/
+```
+
+## License
+
+MIT — see [LICENSE](LICENSE).
