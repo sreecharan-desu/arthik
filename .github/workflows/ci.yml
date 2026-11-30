@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      SECRET_KEY: test-secret-key-at-least-32-bytes-long
+      INTERNAL_API_KEY: test-internal-key
+      PAYU_MERCHANT_KEY: test-merchant-key
+      PAYU_MERCHANT_SALT: test-merchant-salt
+      PAYU_SUCCESS_URL: http://localhost:8000/payment/callback/success
+      PAYU_FAILURE_URL: http://localhost:8000/payment/callback/failure
+      FRONTEND_URL: http://localhost:5173
+      BASETEN_API_KEY: test-baseten-key
+      SERPER_API_KEY: test-serper-key
+      OPENAI_API_KEY: test-openai-key
+      PDF_TEMP_PATH: /tmp/pdfs
+      PYTHONPATH: .
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pytest
+
+      - name: Run tests
+        run: pytest tests/ -q
